@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: quiz_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: quiz
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  socket:
+    image: node:20-alpine
+    container_name: quiz_socket
+    working_dir: /app
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./socket:/app
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@db:5432/quiz
+    command: sh -c "npm install --registry=https://registry.npmmirror.com && npx nodemon index.js"
+    depends_on:
+      - db
+
+  web:
+    image: node:20-alpine
+    container_name: quiz_web
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./web:/app
+    command: sh -c "npm install --registry=https://registry.npmmirror.com && npm run dev"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@db:5432/quiz
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
